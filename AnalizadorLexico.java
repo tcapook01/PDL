@@ -229,6 +229,13 @@ public class AnalizadorLexico {
                 leer();
                 if(car == '-'){
                     token = new Token("Decremento", "");
+                    escribirTokens(token);
+                    return token;
+                }
+                else{
+                    escribirErrores(cont + " Error léxico: Caracter no valido\n");
+                    System.out.println("Error léxico: Caracter no valido");
+                    return new Token("error", "");
                 }
             
 
@@ -237,6 +244,7 @@ public class AnalizadorLexico {
             boolean esDouble = false;
             boolean esDigito = false;
             Double valorFloat = 0.0;
+            if (esDigito(car)){
             while(esDigito(car)){
                 int c = Character.getNumericValue(car);
                 valor = valor * 10 + c;
@@ -244,23 +252,27 @@ public class AnalizadorLexico {
                 esDigito = true;
                 
             }
+            System.out.println("caracter: " +  car);
             if(car == '.'){
                 esDouble = true;
+                System.out.println("valor entero: " + valor);
                 valorFloat = (double) valor;
+                System.out.println("Valor float parte entera: " + valorFloat);
                 int ndecimales = 0;
                 leer();
                 while(esDigito(car)){
                     ndecimales++;
                     int c = Character.getNumericValue(car);
                     valorFloat = valorFloat + c * Math.pow(10, -ndecimales);
+                    leer();
                 }
-                if(!esDigito(car)){
+                if(!esDigito(car) && ndecimales == 0){
                     leer();
                     escribirErrores(cont + " Error léxico: Formato de número real incorrecto\n");
                     System.out.println("Error léxico: Formato de número real incorrecto");
                     return new Token("error", "");
                 }
-            }
+            }}
             if(!esDouble && valor <= 32767 && valor >= -32767 && esDigito){
                 leido = false;
                 token = new Token("entero", String.valueOf(valor));
@@ -273,7 +285,13 @@ public class AnalizadorLexico {
                 System.out.println("Error léxico: Real demasiado grande");
                 return new Token("error", "");
             }
-            else if(esDigito){
+            else if(esDouble && esDigito){
+                leido = false;
+                token = new Token("real", String.valueOf(valorFloat));
+                escribirTokens(token);
+                return token;
+            }
+            else if(esDigito && !esDouble){
                 leer();
                 escribirErrores(cont + " Error léxico: Entero demasiado grande\n");
                 System.out.println("Error léxico: Entero demasiado grande");
@@ -315,8 +333,8 @@ public class AnalizadorLexico {
             
 
         
-        escribirErrores(cont + " Error léxico: Error no definido, causado por el caracter: " + String.valueOf((int)car) + "\n");
-        System.out.println("Error léxico: Error no definido, causado por el caracter: " + String.valueOf((int)car));
+        escribirErrores(cont + " Error léxico: Caracter incorrecto, causado por el caracter: " + car + "\n");
+        System.out.println("Error léxico:  Caracter incorrecto, causado por el caracter: " + car);
         return new Token("error", "");
     }
     public void escribirTokens(Token token) throws IOException{
@@ -386,11 +404,9 @@ public class AnalizadorLexico {
         }
     }
     public static void main(String[] args) throws IOException {
-        AnalizadorLexico analizadorLexico = new AnalizadorLexico("/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/PIdG129(3).txt", "/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/tokens.txt", "/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/ts.txt" ,"/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/errores.txt");
+    AnalizadorLexico analizadorLexico = new AnalizadorLexico("/Users/tomas.caporale/Desktop/PDL/PDL/test/t3.txt", "/Users/tomas.caporale/Desktop/PDL/PDL/tokens.txt", "/Users/tomas.caporale/Desktop/PDL/PDL/ts.txt" ,"/Users/tomas.caporale/Desktop/PDL/PDL/errores.txt");
         analizadorLexico.almacenarTokens();
-        for(Token token: analizadorLexico.tokens){
-            analizadorLexico.escribirTokens(token);
-        }
+        
 
         for(String lexema: analizadorLexico.tablaSimbolos){
             analizadorLexico.escribirTablaSimbolos(lexema);
