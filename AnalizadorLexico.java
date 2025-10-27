@@ -24,7 +24,7 @@ public class AnalizadorLexico {
     public static final char EOF = '\u001a';
     public boolean leido = true;
     public HashMap<String,String> palabrasReservadas;
-    public TS tablaSimbolos;
+    public LinkedList<String> tablaSimbolos;
     public LinkedList<Token> tokensSintacico;
     public LinkedList<Token> tokens;
     public int cont;
@@ -36,7 +36,7 @@ public class AnalizadorLexico {
         escritorLexemas = new BufferedWriter(new FileWriter(rutaEscritorLexemas));
         escritorErrores = new BufferedWriter(new FileWriter(rutaEscritorErrores));
         palabrasReservadas = new HashMap<String,String>();
-        tablaSimbolos = new TS();
+        tablaSimbolos = new LinkedList<String>();
         tokens = new LinkedList<Token>();
         tokensSintacico = new LinkedList<Token>();
         this.rutaTokens = rutaEscritorTokens;
@@ -229,8 +229,6 @@ public class AnalizadorLexico {
                 leer();
                 if(car == '-'){
                     token = new Token("Decremento", "");
-                    escribirTokens(token);
-                    return token;
                 }
             
 
@@ -251,22 +249,12 @@ public class AnalizadorLexico {
                 valorFloat = (double) valor;
                 int ndecimales = 0;
                 leer();
-                if (esDigito(car)){
-                    while(esDigito(car)){
-                        ndecimales++;
-                        int c = Character.getNumericValue(car);
-                        valorFloat = valorFloat + c * Math.pow(10, -ndecimales);
-                        leer();
-                    }
-                    if (car != ';'){
-                        escribirErrores(cont + " Error léxico: Formato de número real incorrecto\n");
-                        System.out.println("Error léxico: Formato de número real incorrecto");
-                        return new Token("error", "");
-                    }
-                    token = new Token("val_real", String.valueOf(valorFloat));
-                    escribirTokens(token);
-                    return token;}
-                else{
+                while(esDigito(car)){
+                    ndecimales++;
+                    int c = Character.getNumericValue(car);
+                    valorFloat = valorFloat + c * Math.pow(10, -ndecimales);
+                }
+                if(!esDigito(car)){
                     leer();
                     escribirErrores(cont + " Error léxico: Formato de número real incorrecto\n");
                     System.out.println("Error léxico: Formato de número real incorrecto");
@@ -307,10 +295,11 @@ public class AnalizadorLexico {
                     return token;
                 }
                 else{
-                    int i = tablaSimbolos.getPosTS(lexema);
+                    int i = tablaSimbolos.indexOf(lexema);
                     if(i== -1){
-                        i= tablaSimbolos.insertar(lexema, "null", "VAR", "null");
-                        
+                        i = tablaSimbolos.size();
+                        tablaSimbolos.add(lexema);
+                        escribirTablaSimbolos(lexema);
                     }
                     token = new Token("Identificador", String.valueOf(i));
                     escribirTokens(token);
@@ -357,9 +346,20 @@ public class AnalizadorLexico {
         }
 
     }
-public void escribirTablaSimbolos(String rutaTs) throws IOException {
-    tablaSimbolos.escribirTS(rutaTs);
-}
+    public void escribirTablaSimbolos(String lexema) throws IOException{
+        try{
+            if(escritorLexemas != null){
+                escritorLexemas.close();
+            }
+            escritorLexemas = new BufferedWriter(new FileWriter(rutaTs, true));
+            this.escritorLexemas.write(" * LEXEMA : '" + lexema + "' \n");
+            escritorLexemas.close();
+        } catch (IOException e) {
+            escritorErrores.write("Ocurrió un error al escribir en el archivo ts.\n");
+            System.out.println("Ocurrió un error al escribir en el archivo ts.");
+            e.printStackTrace();
+        }
+    }
     public void cerrarArchivos() throws IOException {
         try {
             if (escritorTokens != null) {
@@ -386,11 +386,15 @@ public void escribirTablaSimbolos(String rutaTs) throws IOException {
         }
     }
     public static void main(String[] args) throws IOException {
-        AnalizadorLexico analizadorLexico = new AnalizadorLexico("/Users/tomas.caporale/Desktop/PDL/test/t6.txt", "/Users/tomas.caporale/Desktop/PDL/tokens.txt", "/Users/tomas.caporale/Desktop/PDL/ts.txt" ,"/Users/tomas.caporale/Desktop/PDL/errores.txt");
+        AnalizadorLexico analizadorLexico = new AnalizadorLexico("/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/PIdG129(3).txt", "/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/tokens.txt", "/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/ts.txt" ,"/Users/Usuario/OneDrive/Escritorio/UNIVERSIDAD/5ºCuatri/PDL/Practica/PDL/test/errores.txt");
         analizadorLexico.almacenarTokens();
+        for(Token token: analizadorLexico.tokens){
+            analizadorLexico.escribirTokens(token);
+        }
 
-
-        analizadorLexico.escribirTablaSimbolos("/Users/tomas.caporale/Desktop/PDL/ts.txt");
+        for(String lexema: analizadorLexico.tablaSimbolos){
+            analizadorLexico.escribirTablaSimbolos(lexema);
+        }
         analizadorLexico.cerrarArchivos();
         //System.out.println("Programa finalizado.");
         
